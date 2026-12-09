@@ -18,8 +18,8 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:12
 <div class="layout">
 <nav class="nav" id="nav">
 <small>PREPARACIÓN</small>
-<button class="active" data-page="home">⌂ Inicio</button><button data-page="topics">▤ Test por temas</button><button data-page="general">▦ Test general</button><button data-page="sim">◷ Simulacro oficial</button><button data-page="past">📜 Exámenes anteriores</button>
-<small>SEGUIMIENTO</small><button data-page="errors">↻ Repasar errores</button><button data-page="stats">▥ Estadísticas</button><button data-page="manage">＋ Cargar preguntas</button>
+<button type="button" class="active" data-page="home" onclick="go('home')">⌂ Inicio</button><button type="button" data-page="topics" onclick="go('topics')">▤ Test por temas</button><button type="button" data-page="general" onclick="go('general')">▦ Test general</button><button type="button" data-page="sim" onclick="go('sim')">◷ Simulacro oficial</button><button type="button" data-page="past" onclick="go('past')">📜 Exámenes anteriores</button>
+<small>SEGUIMIENTO</small><button type="button" data-page="errors" onclick="go('errors')">↻ Repasar errores</button><button type="button" data-page="stats" onclick="go('stats')">▥ Estadísticas</button><button type="button" data-page="manage" onclick="go('manage')">＋ Cargar preguntas</button>
 </nav>
 <main class="content" id="app"></main></div>
 <p class="foot">Bloque activo: Constitución Española. Los datos se guardan en este dispositivo mediante almacenamiento local del navegador. Exporta una copia periódicamente. Banco de práctica elaborado a partir de los temas facilitados. Las preguntas elaboradas no son preguntas oficiales de exámenes anteriores.</p>
