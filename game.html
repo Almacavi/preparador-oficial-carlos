@@ -10,21 +10,21 @@
 </main><script>
 (function(){
 const KEY='poc_carlos_v1';let db=JSON.parse(localStorage.getItem(KEY)||'null');
-const app=document.getElementById('app');let active=null,idx=0,answers=[],pool=[];
+const app=document.getElementById('app');let active=null,idx=0,answers=[],pool=[],activeMode='mission';
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function shuffle(a){return a.slice().sort(function(){return Math.random()-.5})}
-function start(topic){active=topic;pool=shuffle(db.questions.filter(function(q){return q.topic===topic})).slice(0,10);idx=0;answers=[];drawQuestion()}
+function start(topic,mode){active=topic;activeMode=mode||'mission';let limit=activeMode==='boss'?20:10;pool=shuffle(db.questions.filter(function(q){return q.topic===topic})).slice(0,limit);idx=0;answers=[];drawQuestion()}
 function drawHome(){
 const topics=Array.from(new Set(db.questions.map(function(q){return q.topic}).filter(Boolean)));
 const xp=db.game.xp||0,level=Math.floor(xp/500)+1,within=xp%500,done=db.game.completedTopics||[];
-let cards=topics.map(function(t,i){let count=db.questions.filter(function(q){return q.topic===t}).length,cleared=done.indexOf(t)>=0;return '<article class="card '+(cleared?'done':'')+'"><div class="row"><span class="mission">'+(cleared?'✓ OPERACIÓN SUPERADA':'MISIÓN '+String(i+1).padStart(2,'0'))+'</span><span class="tag">'+count+' preguntas</span></div><h3>'+esc(t)+'</h3><p>'+(cleared?'Zona dominada. Puedes repetirla para consolidar conocimientos.':'Supera una ronda de 10 preguntas para ganar experiencia.')+'</p><div class="row"><span class="muted" style="font-size:11px">Hasta 350 XP</span><button data-topic="'+esc(t)+'" class="play">'+(cleared?'Repetir':'Jugar misión')+'</button></div></article>'}).join('');
+let cards=topics.map(function(t,i){let count=db.questions.filter(function(q){return q.topic===t}).length,cleared=done.indexOf(t)>=0,best=(db.game.bestScores||{})[t]||0;return '<article class="card '+(cleared?'done':'')+'"><div class="row"><span class="mission">'+(cleared?'✓ ZONA DOMINADA':'OPERACIÓN '+String(i+1).padStart(2,'0'))+'</span><span class="tag">'+count+' preguntas</span></div><h3>'+esc(t)+'</h3><p>'+(cleared?'Has desbloqueado esta zona. Repite para mejorar tu marca.':'Necesitas al menos un 70% para superar la misión.')+(best?' Mejor marca: '+best+'%.':'')+'</p><div class="row"><button data-topic="'+esc(t)+'" data-mode="mission" class="play">'+(cleared?'Repetir misión':'Misión · 10')+'</button><button data-topic="'+esc(t)+'" data-mode="boss" class="play secondary" '+(count<11?'disabled':'')+'>Jefe final · 20</button></div></article>'}).join('');
 app.innerHTML='<section class="hero"><div class="kicker">CAMPAÑA · CONVOCATORIA 58/2026</div><h1>OPERATION: PLAZA 01</h1><p>Tu objetivo es dominar el temario y superar las pruebas de acceso a la Administración. Cada zona del mapa corresponde a un tema real de tu banco de preguntas.</p><div class="row"><span class="tag">NIVEL '+level+'</span><b>'+xp+' XP</b><div class="bar"><i style="width:'+(within/500*100)+'%"></i></div><span class="muted">'+within+'/500 XP para subir</span></div></section>'+
 '<section class="stats"><div class="stat"><b>'+done.length+'/'+topics.length+'</b><span>OPERACIONES SUPERADAS</span></div><div class="stat"><b>'+db.questions.length+'</b><span>PREGUNTAS EN EL BANCO</span></div><div class="stat"><b>'+(db.game.missions.length)+'</b><span>MISIONES COMPLETADAS</span></div><div class="stat"><b>'+db.wrong.length+'</b><span>ERRORES PENDIENTES</span></div></section>'+
 '<div class="heading"><h2>Mapa de operaciones</h2><span class="tag">'+topics.length+' zonas</span></div>'+
 (topics.length?'<section class="grid">'+cards+'</section>':'<div class="empty">No se han encontrado preguntas en el banco. Abre primero el preparador principal para cargar su contenido en este navegador.</div>')+
 '<section class="panel" style="margin-top:16px"><b>Reglas de progresión</b><p class="muted">+25 XP por respuesta correcta y +100 XP por completar una misión. Cada 500 XP subes un nivel. Las respuestas falladas se incorporan al repaso de errores del preparador.</p></section>';
-app.querySelectorAll('.play').forEach(function(b){b.addEventListener('click',function(){start(b.dataset.topic)})});
+app.querySelectorAll('.play').forEach(function(b){b.addEventListener('click',function(){start(b.dataset.topic,b.dataset.mode)})});
 }
 function drawQuestion(){
 if(idx>=pool.length){finish();return}
@@ -37,17 +37,17 @@ document.getElementById('next').addEventListener('click',function(){if(answers[i
 document.getElementById('exit').addEventListener('click',function(){if(confirm('¿Abandonar esta misión? No se otorgará experiencia.'))drawHome()});
 }
 function finish(){
-let correct=0,wrong=0;pool.forEach(function(q,i){if(answers[i]===q.answer)correct++;else wrong++});
-let gained=correct*25+100;db.game.xp=(db.game.xp||0)+gained;
-if(db.game.completedTopics.indexOf(active)<0)db.game.completedTopics.push(active);
-db.game.missions.push({topic:active,correct:correct,wrong:wrong,date:new Date().toISOString()});
-db.history.push({label:'Aventura · '+active,pct:Math.round(correct/pool.length*100),correct:correct,wrong:wrong,blank:pool.length-correct-wrong,date:new Date().toISOString()});
+let correct=0,wrong=0,blank=0;pool.forEach(function(q,i){if(answers[i]===q.answer)correct++;else if(answers[i]===undefined)blank++;else wrong++});
+let pct=Math.round(correct/pool.length*100),passed=pct>=70,gained=correct*25+(activeMode==='boss'?200:100);db.game.xp=(db.game.xp||0)+gained;db.game.bestScores=db.game.bestScores||{};db.game.bestScores[active]=Math.max(db.game.bestScores[active]||0,pct);
+if(passed&&db.game.completedTopics.indexOf(active)<0)db.game.completedTopics.push(active);
+db.game.missions.push({topic:active,mode:activeMode,correct:correct,wrong:wrong,blank:blank,pct:pct,passed:passed,date:new Date().toISOString()});
+db.history.push({label:'Aventura · '+active,pct:pct,correct:correct,wrong:wrong,blank:blank,date:new Date().toISOString()});
 save();let xp=db.game.xp,level=Math.floor(xp/500)+1;
-app.innerHTML='<section class="hero"><div class="kicker">MISIÓN COMPLETADA</div><h1>¡Zona superada!</h1><p>Has terminado la operación de '+esc(active)+'. Cada error queda guardado para repasarlo desde el preparador.</p><div class="row"><span class="tag">+'+gained+' XP</span><span class="tag">NIVEL '+level+'</span></div></section><section class="stats"><div class="stat"><b>'+correct+'</b><span>ACIERTOS</span></div><div class="stat"><b>'+wrong+'</b><span>ERRORES</span></div><div class="stat"><b>'+Math.round(correct/pool.length*100)+'%</b><span>PRECISIÓN</span></div><div class="stat"><b>'+xp+'</b><span>XP TOTAL</span></div></section><div class="row"><button id="home">Volver al mapa</button><a href="./" style="color:#b9d8e8">Abrir tests y estadísticas</a></div>';
+app.innerHTML='<section class="hero"><div class="kicker">'+(passed?'OPERACIÓN SUPERADA':'ENTRENAMIENTO FINALIZADO')+'</div><h1>'+(passed?'¡Zona desbloqueada!':'¡Buen intento!')+'</h1><p>'+(passed?'Has alcanzado el 70% necesario para dominar esta zona.':'Necesitas un 70% para superar la misión. Repasa los errores y vuelve a intentarlo.')+' Los fallos quedan guardados para repasarlos desde el preparador.</p><div class="row"><span class="tag">+'+gained+' XP</span><span class="tag">'+(activeMode==='boss'?'JEFE FINAL':'MISIÓN')+'</span><span class="tag">NIVEL '+level+'</span></div></section><section class="stats"><div class="stat"><b>'+correct+'</b><span>ACIERTOS</span></div><div class="stat"><b>'+wrong+'</b><span>ERRORES</span></div><div class="stat"><b>'+blank+'</b><span>EN BLANCO</span></div><div class="stat"><b>'+pct+'%</b><span>PRECISIÓN</span></div></section><div class="row"><button id="home">Volver al mapa</button><a href="./" style="color:#b9d8e8">Abrir tests y estadísticas</a></div>';
 document.getElementById('home').addEventListener('click',drawHome);
 }
 if(!db){app.innerHTML='<div class="empty">No se ha encontrado tu banco de preguntas. <a href="./" style="color:#b9d8e8">Abre el preparador principal</a>, espera a que cargue y vuelve a entrar en el modo aventura.</div>';return}
-db.game=db.game||{xp:0,completedTopics:[],missions:[]};db.game.completedTopics=db.game.completedTopics||[];db.game.missions=db.game.missions||[];
+db.game=db.game||{xp:0,completedTopics:[],missions:[]};db.game.completedTopics=db.game.completedTopics||[];db.game.missions=db.game.missions||[];db.game.bestScores=db.game.bestScores||{};
 drawHome();
 })();
 </script></body></html>
