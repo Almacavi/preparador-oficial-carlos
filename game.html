@@ -13,7 +13,7 @@ const KEY='poc_carlos_v1';let db=JSON.parse(localStorage.getItem(KEY)||'null');
 const app=document.getElementById('app');let active=null,idx=0,answers=[],pool=[],activeMode='mission';
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function shuffle(a){return a.slice().sort(function(){return Math.random()-.5})}
+function shuffle(a){let out=a.slice();for(let i=out.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1)),tmp=out[i];out[i]=out[j];out[j]=tmp}return out}
 function start(topic,mode){active=topic;activeMode=mode||'mission';let limit=activeMode==='boss'?20:10;pool=shuffle(db.questions.filter(function(q){return q.topic===topic})).slice(0,limit);if(activeMode==='boss'&&pool.length<11){alert('Este bloque todavía no tiene suficientes preguntas para el jefe final.');return}idx=0;answers=[];showBriefing()}
 function startArticle(topic,ref){active='Dominio normativo · '+ref;activeMode='article';pool=shuffle(db.questions.filter(function(q){return q.topic===topic&&(q.reference||'').indexOf(ref)>=0})).slice(0,10);if(!pool.length){alert('No hay preguntas vinculadas a esta referencia.');return}idx=0;answers=[];drawQuestion()}
 function startRegion(name,pattern){let selected=db.questions.filter(function(q){return pattern.test(q.topic)});if(!selected.length){alert('Esta zona todavía no tiene preguntas disponibles.');return}active='Expedición · '+name;activeMode='region';pool=shuffle(selected).slice(0,15);idx=0;answers=[];drawQuestion()}
@@ -67,6 +67,8 @@ let official=activeMode==='official',bossResult=activeMode==='boss'?bossProfile(
 document.getElementById('home').addEventListener('click',drawHome);
 }
 if(!db){app.innerHTML='<div class="empty">No se ha encontrado tu banco de preguntas. <a href="./" style="color:#b9d8e8">Abre el preparador principal</a>, espera a que cargue y vuelve a entrar en el modo aventura.</div>';return}
+if(!Array.isArray(db.questions)||!db.questions.length){app.innerHTML='<div class="empty">El banco de preguntas no está disponible o tiene un formato incompatible. Abre el preparador principal y comprueba que las preguntas se hayan cargado correctamente.</div>';return}
+db.wrong=Array.isArray(db.wrong)?db.wrong:[];db.history=Array.isArray(db.history)?db.history:[];
 db.game=db.game||{xp:0,completedTopics:[],missions:[]};db.game.completedTopics=db.game.completedTopics||[];db.game.missions=db.game.missions||[];db.game.bestScores=db.game.bestScores||{};db.game.review=db.game.review||{};
 drawHome();
 })();
