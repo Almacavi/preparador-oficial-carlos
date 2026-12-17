@@ -9,8 +9,8 @@
 <div id="app"></div><p class="footer">El modo aventura utiliza exclusivamente las preguntas que ya existen en tu preparador. El progreso se guarda en el mismo navegador y dispositivo. Las preguntas históricas conservan su condición de examen anterior.</p>
 </main><script>
 (function(){
-const KEY='poc_carlos_v1';let db=JSON.parse(localStorage.getItem(KEY)||'null');
-const app=document.getElementById('app');let active=null,idx=0,answers=[],pool=[],activeMode='mission';
+const KEY='poc_carlos_v1';let db=null,loadError=null;try{let raw=localStorage.getItem(KEY);db=raw?JSON.parse(raw):null}catch(e){loadError='No se han podido leer los datos guardados del preparador: '+(e&&e.message?e.message:'error de almacenamiento')}
+const app=document.getElementById('app');if(loadError){app.innerHTML='<div class="empty"><h2>No se ha podido cargar Operation: GVA</h2><p>'+String(loadError).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})+'</p><p>Abre el preparador principal y vuelve a entrar en el modo aventura.</p><a href="./" style="color:#b9d8e8">Volver al preparador</a></div>';return}let active=null,idx=0,answers=[],pool=[],activeMode='mission';
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function shuffle(a){let out=a.slice();for(let i=out.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1)),tmp=out[i];out[i]=out[j];out[j]=tmp}return out}
